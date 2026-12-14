@@ -1,0 +1,309 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>AAA</title>
+<style>
+  :root{--bg:#141417;--card:#1d1d22;--line:#2a2a31;--txt:#ECEAE6;--mut:#8d8b93;--acc:#E8774F;--ok:#5BD38A}
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:transparent;font:13.5px/1.5 "Segoe UI",system-ui,sans-serif;color:var(--txt)}
+  #app{position:absolute;inset:6px;background:var(--bg);border:1px solid var(--line);border-radius:16px;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 10px 30px rgba(0,0,0,.45)}
+  header{display:flex;align-items:center;gap:10px;padding:12px 14px 10px;-webkit-app-region:drag}
+  .logo{display:flex;align-items:center;gap:8px;font-weight:700;letter-spacing:.5px}
+  .logo svg{width:22px;height:17px;shape-rendering:crispEdges}
+  nav{display:flex;gap:4px;margin-left:auto;-webkit-app-region:no-drag;background:var(--card);border-radius:10px;padding:3px}
+  nav button{all:unset;padding:4px 11px;border-radius:7px;color:var(--mut);cursor:pointer;font-size:12.5px}
+  nav button.on{background:var(--acc);color:#1a0f0a;font-weight:600}
+  .brain{display:flex;gap:2px;-webkit-app-region:no-drag;background:var(--card);border-radius:9px;padding:2px}
+  .brain button{all:unset;cursor:pointer;font-size:11px;padding:3px 8px;border-radius:7px;color:var(--mut)}
+  .brain button.on{background:#2b2420;color:var(--acc);font-weight:600}
+  .x{all:unset;-webkit-app-region:no-drag;cursor:pointer;color:var(--mut);font-size:18px;padding:0 4px}
+  .x:hover{color:var(--txt)}
+  main{flex:1;overflow:hidden;position:relative}
+  section{position:absolute;inset:0;display:none;flex-direction:column}
+  section.on{display:flex}
+  .scroll{flex:1;overflow-y:auto;padding:4px 14px 14px}
+  .scroll::-webkit-scrollbar{width:8px}.scroll::-webkit-scrollbar-thumb{background:#2c2c33;border-radius:8px}
+  /* bisedimi */
+  .msg{margin:10px 0;display:flex;flex-direction:column}
+  .msg .b{padding:9px 12px;border-radius:12px;max-width:94%;word-wrap:break-word}
+  .msg.user{align-items:flex-end}.msg.user .b{background:#2b2420;border:1px solid #3d2f27}
+  .msg.aaa .b{background:var(--card);border:1px solid var(--line)}
+  .msg.err .b{border-color:#6b2c2c}
+  .msg img{max-width:100%;max-height:170px;border-radius:8px;display:block;margin-bottom:6px;border:1px solid var(--line)}
+  .meta{font-size:11px;color:var(--mut);margin-top:3px;display:flex;gap:10px}
+  .meta a{color:var(--acc);cursor:pointer;text-decoration:none}
+  .b p{margin:0 0 6px}.b p:last-child{margin:0}
+  .b ul,.b ol{margin:4px 0 6px;padding-left:20px}
+  .b h4{margin:6px 0 4px;font-size:13.5px;color:var(--acc)}
+  .b code{background:#2a2a31;padding:1px 5px;border-radius:5px;font-family:Consolas,monospace;font-size:12.5px}
+  .b a{color:#8fb8ff}
+  .code{position:relative;background:#0e0e10;border:1px solid var(--line);border-radius:8px;margin:6px 0}
+  .code pre{margin:0;padding:10px 12px;white-space:pre-wrap;font:12.5px/1.45 Consolas,monospace}
+  .code button{all:unset;position:absolute;top:5px;right:6px;font-size:11px;background:var(--acc);color:#1a0f0a;padding:2px 8px;border-radius:6px;cursor:pointer;font-weight:600}
+  .think{color:var(--mut);font-size:12.5px;margin:10px 2px;display:none;align-items:center;gap:8px}
+  .think.on{display:flex}
+  .think i{width:6px;height:6px;background:var(--acc);display:inline-block;animation:d 1.2s infinite;opacity:.2}
+  .think i:nth-child(2){animation-delay:.2s}.think i:nth-child(3){animation-delay:.4s}
+  @keyframes d{30%{opacity:1}}
+  .empty{color:var(--mut);padding:18px 4px}
+  .empty b{color:var(--txt)}
+  .tip{display:flex;gap:10px;align-items:flex-start;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:8px 0}
+  .tip .k{background:var(--acc);color:#1a0f0a;font-weight:700;border-radius:6px;padding:1px 7px;font-size:12px;white-space:nowrap}
+  .cbar{display:flex;gap:6px;padding:0 14px 6px}
+  .cbar .btn{padding:4px 10px;font-size:12px}
+  .cbar .btn:last-child{margin-left:auto}
+  #chats{display:none}
+  .hist #chats{display:block}.hist #msgs,.hist .composer{display:none}
+  .item.cur .m{color:var(--acc)}
+  .composer{border-top:1px solid var(--line);padding:10px 12px 12px;background:#17171b}
+  textarea{width:100%;resize:none;background:var(--card);border:1px solid var(--line);border-radius:10px;color:var(--txt);font:inherit;padding:9px 11px;height:62px;outline:none}
+  textarea:focus{border-color:#5a3a2c}
+  .row{display:flex;gap:6px;margin-top:8px;align-items:center}
+  .btn{all:unset;cursor:pointer;padding:6px 10px;border-radius:8px;background:var(--card);border:1px solid var(--line);font-size:12.5px;color:var(--txt)}
+  .btn:hover{border-color:#4a4a55}
+  .btn.on{border-color:var(--acc);color:var(--acc)}
+  .btn.go{background:var(--acc);color:#1a0f0a;font-weight:700;border:none;margin-left:auto;padding:7px 14px}
+  .btn.ico{padding:6px 9px}
+  .btn.live{border-color:#ff4d4d;color:#ff6b6b;font-variant-numeric:tabular-nums}
+  .row .btn{white-space:nowrap}
+  .btn[disabled]{opacity:.4;pointer-events:none}
+  /* sot */
+  .big{font-size:30px;font-weight:700;margin:6px 0 0}
+  .lbl{color:var(--mut);font-size:12px;text-transform:uppercase;letter-spacing:.8px;margin:16px 0 6px}
+  .bar{display:flex;align-items:center;gap:8px;margin:5px 0}
+  .bar .n{width:110px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .bar .t{flex:1;height:8px;background:var(--card);border-radius:8px;overflow:hidden}
+  .bar .t i{display:block;height:100%;background:var(--acc);border-radius:8px}
+  .bar .v{width:58px;text-align:right;color:var(--mut);font-size:12px}
+  .item{display:flex;gap:8px;align-items:baseline;padding:6px 8px;border-radius:8px;cursor:pointer}
+  .item:hover{background:var(--card)}
+  .item .s{color:var(--mut);font-size:12px;margin-left:auto;white-space:nowrap}
+  .item .m{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tl{font-size:12.5px;color:var(--mut);padding:3px 8px}
+  .tl b{color:var(--txt);font-weight:500}
+  .wide{display:block;text-align:center;margin:14px 0 4px}
+  /* arkiva */
+  .search{padding:4px 14px 8px}
+  .search input{width:100%;background:var(--card);border:1px solid var(--line);border-radius:10px;color:var(--txt);font:inherit;padding:8px 11px;outline:none}
+  .seg{display:flex;gap:4px;padding:0 14px 6px}
+  .seg button{all:unset;flex:1;text-align:center;padding:5px 0;border-radius:8px;background:var(--card);color:var(--mut);cursor:pointer;font-size:12px}
+  .seg button.on{color:var(--acc);outline:1px solid var(--acc)}
+  .grp{color:var(--acc);font-size:11.5px;font-weight:600;margin:12px 8px 2px;text-transform:uppercase;letter-spacing:.6px}
+  .snip{color:var(--mut);font-size:11.5px;padding:0 8px 6px;margin-top:-4px}
+</style></head>
+<body>
+<div id="app">
+  <header>
+    <div class="logo"><svg id="logo" viewBox="0 0 13 10"></svg>AAA</div>
+    <div id="brain" class="brain" title="Kush përgjigjet: Lokal = në PC, pa tokena · Claude = abonimi yt"></div>
+    <nav><button data-tab="pyet" class="on">Pyet</button><button data-tab="sot">Sot</button><button data-tab="arkiva">Arkiva</button></nav>
+    <button class="x" id="close" title="Mbyll">×</button>
+  </header>
+  <main>
+    <section id="pyet" class="on">
+      <div class="cbar"><button class="btn" id="hist">🕘 Bisedat</button><button class="btn" id="new" title="Fillo bisedë të re">＋ E re</button></div>
+      <div class="scroll" id="chats"></div>
+      <div class="scroll" id="msgs"></div>
+      <div class="composer">
+        <textarea id="q" placeholder="Pyet çfarë të duash…  (Enter = dërgo)"></textarea>
+        <div class="row">
+          <button class="btn" id="sel" title="Zgjidh një zonë në ekran dhe pyet">◳ Zonë</button>
+          <button class="btn ico" id="mic">🎤</button>
+          <button class="btn ico" id="rec">⏺</button>
+          <button class="btn" id="scr" title="Dërgo edhe foton e ekranit me pyetjen">🖥 Ekran</button>
+          <button class="btn go" id="send">Dërgo ➤</button>
+        </div>
+      </div>
+    </section>
+    <section id="sot"><div class="scroll" id="today"></div></section>
+    <section id="arkiva">
+      <div class="search"><input id="find" placeholder="🔎 Kërko në gjithë arkivën…"></div>
+      <div class="seg"><button data-k="ditet" class="on">Ditët</button><button data-k="pyetje">Pyetjet</button><button data-k="regjistrime">Rec</button><button data-k="skedaret">Skedarët</button><button data-k="folderat">Folderat</button></div>
+      <div class="scroll" id="list"></div>
+    </section>
+  </main>
+</div>
+<script>
+  const $ = (s) => document.querySelector(s);
+  ['......#......', '.....###.....', '....#####....', '...#######...', '...#######...', '..#########..', '..#########..', '.###########.', '.###.....###.', '###.......###']
+    .forEach((row, y) => [...row].forEach((c, x) => { if (c === '#') $('#logo').innerHTML += `<rect x="${x}" y="${y}" width="1" height="1" fill="${(x === 4 || x === 8) && (y === 4 || y === 5) ? '#141417' : '#E8774F'}"/>`; }));
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const fmt = (s) => { s = Math.round(s); const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60); return h ? `${h}h ${String(m).padStart(2, '0')}m` : `${Math.max(m, 1)}m`; };
+  let hotkey = '', recHotkey = '', voiceHotkey = '', rec = null, chatId = null, withScreen = false, busy = false, tab = 'pyet', kind = 'ditet';
+
+  // ---- markdown i thjeshte ----
+  function inline(s) {
+    s = esc(s);
+    s = s.replace(/`([^`]+)`/g, '<code>$1</code>');
+    s = s.replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>');
+    s = s.replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g, '<a href="$2">$1</a>');
+    s = s.replace(/(^|[\s(])(https?:\/\/[^\s<)]+)/g, '$1<a href="$2">$2</a>');
+    return s;
+  }
+  function md(text) {
+    const parts = String(text).split(/```[\w-]*\n?/);
+    let out = '';
+    parts.forEach((p, i) => {
+      if (i % 2) { out += `<div class="code"><button class="copy">Kopjo</button><pre>${esc(p.replace(/\n$/, ''))}</pre></div>`; return; }
+      let list = null;
+      const close = () => { if (list) { out += `</${list}>`; list = null; } };
+      for (const raw of p.split('\n')) {
+        const l = raw.trimEnd();
+        let m;
+        if (!l.trim()) { close(); continue; }
+        if ((m = l.match(/^#{1,4}\s+(.*)/))) { close(); out += `<h4>${inline(m[1])}</h4>`; }
+        else if ((m = l.match(/^\s*[-*•]\s+(.*)/))) { if (list !== 'ul') { close(); out += '<ul>'; list = 'ul'; } out += `<li>${inline(m[1])}</li>`; }
+        else if ((m = l.match(/^\s*\d+[.)]\s+(.*)/))) { if (list !== 'ol') { close(); out += '<ol>'; list = 'ol'; } out += `<li>${inline(m[1])}</li>`; }
+        else { close(); out += `<p>${inline(l)}</p>`; }
+      }
+      close();
+    });
+    return out;
+  }
+
+  // ---- tabet ----
+  function show(t) {
+    if (t === 'bisedat') { show('pyet'); return showHist(true); }
+    showHist(false);
+    tab = t;
+    document.querySelectorAll('nav button').forEach((b) => b.classList.toggle('on', b.dataset.tab === t));
+    document.querySelectorAll('section').forEach((s) => s.classList.toggle('on', s.id === t));
+    if (t === 'sot') loadToday();
+    if (t === 'arkiva') loadList();
+    if (t === 'pyet') $('#q').focus();
+  }
+  document.querySelectorAll('nav button').forEach((b) => (b.onclick = () => show(b.dataset.tab)));
+  $('#close').onclick = () => aaa.send('panel-close');
+  aaa.on('tab', show);
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') aaa.send('panel-close'); });
+
+  // ---- pyet ----
+  function renderChat({ chat, busy: b, id }) {
+    busy = b; chatId = id;
+    const box = $('#msgs');
+    if (!chat.length) {
+      box.innerHTML = `<div class="empty"><b>Përshëndetje! Unë jam AAA.</b> Ja si më përdor:</div>
+        <div class="tip"><span class="k">${esc(hotkey)}</span><div>Zgjidh një zonë në ekran (katror ose e lirë), shkruaj pyetjen. Unë shoh ekranin dhe zonën.</div></div>
+        <div class="tip"><span class="k">Shkruaj</span><div>Pyetje këtu poshtë: Photoshop, efekte, prompt-e, foto, çdo gjë.</div></div>
+        <div class="tip"><span class="k">🎤 Fol</span><div>${esc(voiceHotkey)}: fol, shtype prapë, dhe fjalët dalin si tekst këtu poshtë.</div></div>
+        <div class="tip"><span class="k">⏺ Video</span><div>${esc(recHotkey)}: regjistron monitorin ku ke miun. Shtype prapë për ta ndalur.</div></div>
+        <div class="tip"><span class="k">Arkiva</span><div>Çdo ditë dhe çdo pyetje ruhet vetë në Obsidian, sipas datës dhe folderit.</div></div>`;
+    } else {
+      box.innerHTML = chat.map((m) => `
+        <div class="msg ${m.role === 'user' ? 'user' : 'aaa'} ${m.error ? 'err' : ''}">
+          <div class="b">${m.img ? `<img src="${esc(m.img)}">` : ''}${m.role === 'user' ? esc(m.text).replace(/\n/g, '<br>') : md(m.text)}</div>
+          <div class="meta"><span>${m.time}${m.brain ? ' · ' + esc(m.brain) : ''}</span>${m.notePath ? `<a data-open="${esc(m.notePath)}">Ruajtur në Obsidian ↗</a>` : ''}${m.reveal ? `<a data-reveal="${esc(m.reveal)}">Hap folderin ↗</a>` : ''}</div>
+        </div>`).join('') + `<div class="think ${busy ? 'on' : ''}"><i></i><i></i><i></i> AAA po mendon…</div>`;
+    }
+    $('#send').disabled = busy; $('#sel').disabled = busy;
+    box.scrollTop = box.scrollHeight;
+  }
+  function send() {
+    const text = $('#q').value.trim();
+    if (!text || busy) return;
+    $('#q').value = '';
+    aaa.send('ask', { text, withScreen });
+    withScreen = false; $('#scr').classList.remove('on');
+  }
+  $('#send').onclick = send;
+  $('#q').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } });
+  $('#sel').onclick = () => aaa.send('start-select');
+  $('#scr').onclick = () => { withScreen = !withScreen; $('#scr').classList.toggle('on', withScreen); };
+  $('#new').onclick = () => { showHist(false); aaa.send('new-chat'); $('#q').focus(); };
+
+  // ---- bisedat e meparshme ----
+  async function showHist(on) {
+    $('#pyet').classList.toggle('hist', on); $('#hist').classList.toggle('on', on);
+    if (!on) { $('#msgs').scrollTop = $('#msgs').scrollHeight; return; }
+    const { today, list } = await aaa.invoke('get-chats');
+    let g = null, h = '';
+    for (const c of list) {
+      if (c.day !== g) { g = c.day; h += `<div class="grp">${g === today ? 'Sot' : g}</div>`; }
+      h += `<div class="item ${c.id === chatId ? 'cur' : ''}" data-chat="${esc(c.id)}"><span class="s" style="margin:0">${c.time}</span><span class="m">${esc(c.title)}</span><span class="s">${c.count} pyetje</span></div>`;
+    }
+    $('#chats').innerHTML = h || `<div class="empty">Ende asnjë bisedë.</div>`;
+  }
+  $('#hist').onclick = () => showHist(!$('#pyet').classList.contains('hist'));
+  $('#chats').addEventListener('click', (e) => { const c = e.target.closest('[data-chat]'); if (c) { aaa.send('open-chat', c.dataset.chat); showHist(false); } });
+  aaa.on('chat', renderChat);
+
+  // ---- regjistrimi ----
+  function renderRec() {
+    const t = rec ? Math.max(0, Math.floor((Date.now() - rec.startedAt) / 1000)) : 0;
+    const clock = `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
+    for (const [id, kind, icon, tip] of [['#mic', 'voice', '🎤', `Fol me AAA (${voiceHotkey})`], ['#rec', 'screen', '⏺', `Regjistro ekranin (${recHotkey})`]]) {
+      const b = $(id), on = rec && rec.kind === kind;
+      b.textContent = !on ? icon : rec.phase === 'rec' ? `⏹ ${clock}` : '…';
+      b.title = on ? 'Ndal' : tip;
+      b.classList.toggle('live', !!on);
+      b.disabled = !!rec && (!on || rec.phase !== 'rec');
+    }
+  }
+  $('#mic').onclick = () => aaa.send('rec-toggle', 'voice');
+  $('#rec').onclick = () => aaa.send('rec-toggle', 'screen');
+  aaa.on('rec', (r) => { rec = r; renderRec(); });
+  setInterval(() => { if (rec) renderRec(); }, 500);
+  aaa.on('voice-text', (t) => { showHist(false); const q = $('#q'); if (t) q.value = (q.value.trim() + ' ' + t).trim(); q.focus(); q.scrollTop = q.scrollHeight; });
+
+  document.addEventListener('click', (e) => {
+    const c = e.target.closest('.copy');
+    if (c) { aaa.send('copy', c.nextElementSibling.textContent); c.textContent = 'U kopjua ✓'; setTimeout(() => (c.textContent = 'Kopjo'), 1500); return; }
+    const o = e.target.closest('[data-open]');
+    if (o) { aaa.send('open-path', o.dataset.open); return; }
+    const v = e.target.closest('[data-reveal]');
+    if (v) { aaa.send('reveal', v.dataset.reveal); return; }
+    const a = e.target.closest('a[href]');
+    if (a) { e.preventDefault(); aaa.send('open-url', a.getAttribute('href')); }
+  });
+
+  // ---- sot ----
+  async function loadToday() {
+    const t = await aaa.invoke('get-today');
+    const max = t.apps.length ? t.apps[0].secs : 1;
+    let h = `<div class="lbl">Koha aktive sot</div><div class="big">${t.total ? t.fmt.total : '0m'}</div>`;
+    if (t.apps.length) {
+      h += `<div class="lbl">Programet</div>` + t.apps.map((a) => `<div class="bar"><span class="n">${esc(a.name)}</span><span class="t"><i style="width:${Math.max(3, (a.secs / max) * 100)}%"></i></span><span class="v">${fmt(a.secs)}</span></div>`).join('');
+    }
+    if (t.questions.length) h += `<div class="lbl">Pyetjet</div>` + t.questions.map((q) => `<div class="item" data-open="${esc(q.abs)}"><span class="s" style="margin:0">${q.time}</span><span class="m">${esc(q.title)}</span></div>`).join('');
+    if (t.recordings.length) h += `<div class="lbl">Regjistrimet</div>` + t.recordings.map((r) => `<div class="item" data-open="${esc(r.abs)}"><span class="s" style="margin:0">${r.time}</span><span class="m">${esc(r.title)}</span><span class="s">${r.len}</span></div>`).join('');
+    if (t.docs.length) h += `<div class="lbl">Skedarët</div>` + t.docs.map((d) => `<div class="item"><span class="m">${esc(d.name)}</span><span class="s">${esc(d.app)} · ${fmt(d.secs)}</span></div>`).join('');
+    if (t.folders.length) h += `<div class="lbl">Folderat</div>` + t.folders.map((d) => `<div class="item" title="${esc(d.path || '')}"><span class="m">📁 ${esc(d.name)}</span><span class="s">${fmt(d.secs)}</span></div>`).join('');
+    if (t.timeline.length) h += `<div class="lbl">Rrjedha e ditës</div>` + t.timeline.map((b) => `<div class="tl">${b.from}–${b.to} · <b>${esc(b.label)}</b></div>`).join('');
+    if (!t.total && !t.questions.length) h += `<div class="empty">Ende asgjë sot. Puno pak dhe kthehu këtu — AAA i shënon vetë.</div>`;
+    h += `<a class="btn wide" data-open="${esc(t.dailyPath)}">Hap ditarin e sotëm në Obsidian ↗</a>`;
+    $('#today').innerHTML = h;
+  }
+  aaa.on('today-changed', () => { if (tab === 'sot') loadToday(); });
+
+  // ---- arkiva ----
+  document.querySelectorAll('.seg button').forEach((b) => (b.onclick = () => {
+    kind = b.dataset.k; $('#find').value = '';
+    document.querySelectorAll('.seg button').forEach((x) => x.classList.toggle('on', x === b));
+    loadList();
+  }));
+  async function loadList() {
+    const items = await aaa.invoke('get-list', kind);
+    if (!items.length) { $('#list').innerHTML = `<div class="empty">Bosh për momentin. Mbushet vetë ndërsa punon.</div>`; return; }
+    let g = null, h = '';
+    for (const it of items) {
+      if (it.group !== g) { g = it.group; if (g) h += `<div class="grp">${esc(g)}</div>`; }
+      h += `<div class="item" data-open="${esc(it.abs)}"><span class="m">${esc(it.name)}</span></div>`;
+    }
+    $('#list').innerHTML = h;
+  }
+  let st;
+  $('#find').addEventListener('input', () => {
+    clearTimeout(st);
+    st = setTimeout(async () => {
+      const q = $('#find').value.trim();
+      if (!q) return loadList();
+      const r = await aaa.invoke('search', q);
+      $('#list').innerHTML = r.length ? r.map((x) => `<div class="item" data-open="${esc(x.abs)}"><span class="m">${esc(x.name)}</span><span class="s">${esc(x.group)}</span></div>${x.snip ? `<div class="snip">…${esc(x.snip)}…</div>` : ''}`).join('') : `<div class="empty">S'u gjet asgjë për "${esc(q)}".</div>`;
+    }, 250);
+  });
+
+  function renderBrains(list, active) {
+    $('#brain').innerHTML = list.map((b) => `<button data-b="${esc(b.id)}" class="${b.id === active ? 'on' : ''}">${b.id === 'local' ? '🧠 ' : '✦ '}${esc(b.name)}</button>`).join('');
+    $('#brain').querySelectorAll('button').forEach((x) => (x.onclick = () => { aaa.send('set-brain', x.dataset.b); renderBrains(list, x.dataset.b); }));
+  }
+  aaa.invoke('get-chat').then((d) => { hotkey = d.hotkey; recHotkey = d.recHotkey; voiceHotkey = d.voiceHotkey; rec = d.rec; renderRec(); renderBrains(d.brains, d.brain); renderChat(d); });
+</script>
+</body></html>

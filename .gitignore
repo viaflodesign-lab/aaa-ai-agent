@@ -1,0 +1,9 @@
+App/node_modules/
+App/config.json
+AAA Vault/
+Video/
+*.log
+dist/
+out/
+.DS_Store
+Thumbs.db

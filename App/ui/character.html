@@ -1,0 +1,128 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>AAA</title>
+<style>
+  html,body{margin:0;width:96px;height:96px;background:transparent;overflow:hidden;user-select:none}
+  #wrap{position:absolute;inset:0;cursor:grab}
+  #wrap:active{cursor:grabbing}
+  svg{position:absolute;left:9px;bottom:6px;width:78px;height:60px;overflow:visible;shape-rendering:crispEdges}
+  .px{fill:#E8774F}
+  .hi{fill:#F6A27F}
+  .eye{fill:#24150F;transform-box:fill-box;transform-origin:center;transition:transform .15s}
+  .mouth{fill:#24150F;display:none}
+  #body{animation:bob 1.6s steps(2) infinite}
+  @keyframes bob{50%{transform:translateY(-2px)}}
+  #legL,#legR{transition:transform .1s}
+  .walk #legL{animation:step .32s steps(2) infinite}
+  .walk #legR{animation:step .32s steps(2) infinite .16s}
+  @keyframes step{50%{transform:translateY(-3px)}}
+  .blink .eye{transform:scaleY(.15)}
+  .lookL .eye{transform:translateX(-3px)}
+  .lookR .eye{transform:translateX(3px)}
+  /* duke menduar: tri katrore = triple A */
+  #dots{position:absolute;left:30px;top:6px;display:none;gap:5px}
+  #dots i{display:block;width:6px;height:6px;background:#E8774F;opacity:.2;animation:dot 1.2s infinite}
+  #dots i:nth-child(2){animation-delay:.2s}#dots i:nth-child(3){animation-delay:.4s}
+  @keyframes dot{30%{opacity:1;transform:translateY(-3px)}60%{opacity:.2;transform:none}}
+  .think #dots{display:flex}
+  .think #body{animation:bob .5s steps(2) infinite}
+  .think .eye{transform:translateY(-2px)}
+  /* e lumtur */
+  .happy svg{animation:jump .9s ease-out infinite}
+  @keyframes jump{0%,60%,100%{transform:translateY(0)}25%{transform:translateY(-10px)}}
+  .happy .mouth{display:block}
+  /* fle */
+  .sleep .eye{transform:scaleY(.15) translateY(18px)}
+  .sleep #body{animation:bob 3s steps(2) infinite}
+  #z{position:absolute;left:62px;top:14px;font:bold 11px monospace;color:#E8774F;display:none}
+  .sleep #z{display:block;animation:zz 2.4s infinite}
+  @keyframes zz{0%{opacity:0;transform:translate(0,8px)}40%{opacity:1}100%{opacity:0;transform:translate(8px,-8px)}}
+  .paused svg{filter:grayscale(1);opacity:.55}
+  #badge{position:absolute;left:72px;top:22px;width:8px;height:8px;background:#5BD38A;display:none;box-shadow:0 0 6px #5BD38A}
+  .unread #badge{display:block}
+  /* regjistrim: drite e kuqe + koha */
+  #rec{position:absolute;left:22px;top:2px;display:none;align-items:center;gap:4px;font:bold 11px Consolas,monospace;color:#fff;background:#c62828;padding:1px 6px;border-radius:8px}
+  #rec i{width:6px;height:6px;border-radius:50%;background:#fff;animation:zzr 1s steps(2) infinite}
+  @keyframes zzr{50%{opacity:.1}}
+  .rec #rec{display:flex}.rec #dots,.rec #z{display:none!important}
+  .hop svg{animation:jump .5s ease-out 1}
+</style></head>
+<body>
+<div id="wrap" title="AAA — kliko për panelin, tërhiq për ta lëvizur, kliko djathtas për menunë">
+  <div id="dots"><i></i><i></i><i></i></div>
+  <div id="z">z</div>
+  <div id="rec"><i></i><span id="rt"></span></div>
+  <div id="badge"></div>
+  <svg id="me" viewBox="0 0 78 60"></svg>
+</div>
+<script>
+  // Karakteri: nje shkronje "A" me sy dhe kembe (Triple A).
+  const MAP = [
+    "......#......",
+    ".....###.....",
+    "....#####....",
+    "...#######...",
+    "...#######...",
+    "..#########..",
+    "..#########..",
+    ".###########.",
+    ".###.....###.",
+    "###.......###"
+  ];
+  const P = 6, NS = 'http://www.w3.org/2000/svg';
+  const svg = document.getElementById('me');
+  const g = (id) => { const e = document.createElementNS(NS, 'g'); e.id = id; svg.appendChild(e); return e; };
+  const body = g('body'), legL = g('legL'), legR = g('legR');
+  const rect = (parent, x, y, w, h, cls) => { const r = document.createElementNS(NS, 'rect'); r.setAttribute('x', x); r.setAttribute('y', y); r.setAttribute('width', w); r.setAttribute('height', h); r.setAttribute('class', cls); parent.appendChild(r); return r; };
+  MAP.forEach((row, y) => [...row].forEach((c, x) => {
+    if (c !== '#') return;
+    const parent = y >= 8 ? (x < 6 ? legL : legR) : body;
+    rect(parent, x * P, y * P, P, P, (y === 2 && x === 5) || (y === 3 && x === 4) ? 'px hi' : 'px');
+  }));
+  rect(body, 4 * P, 4 * P, P, P * 2 - 2, 'eye');
+  rect(body, 8 * P, 4 * P, P, P * 2 - 2, 'eye');
+  rect(body, 5 * P + 3, 6 * P + 2, P * 2, 3, 'mouth');
+
+  const wrap = document.getElementById('wrap');
+  let mode = 'idle', rec = null;
+  function clock() {
+    if (!rec) return;
+    const t = Math.max(0, Math.floor((Date.now() - rec.startedAt) / 1000));
+    document.getElementById('rt').textContent = `${rec.kind === 'voice' ? '🎤' : ''}${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
+  }
+  setInterval(clock, 500);
+  function apply(s) {
+    mode = s.mode;
+    rec = s.rec && s.rec.phase === 'rec' ? s.rec : null;
+    wrap.className = mode + (s.unread ? ' unread' : '') + (rec ? ' rec' : '');
+    wrap.title = rec ? 'Kliko për ta ndalur regjistrimin' : 'AAA — kliko për panelin, tërhiq për ta lëvizur, kliko djathtas për menunë';
+    clock();
+    if (s.glance) { wrap.classList.add('walk', 'hop'); setTimeout(() => wrap.classList.remove('walk', 'hop'), 700); }
+  }
+  aaa.on('state', apply);
+
+  // jete: sy qe pulsojne dhe shikojne
+  setInterval(() => { if (mode === 'idle' || mode === 'happy') { wrap.classList.add('blink'); setTimeout(() => wrap.classList.remove('blink'), 140); } }, 3800);
+  setInterval(() => {
+    if (mode !== 'idle') return;
+    const c = Math.random() < .5 ? 'lookL' : 'lookR';
+    wrap.classList.add(c); setTimeout(() => wrap.classList.remove(c), 1400);
+  }, 6500);
+
+  // terheqje / klik / meny
+  let down = null, moved = false;
+  wrap.addEventListener('pointerdown', (e) => { if (e.button !== 0) return; down = { x: e.screenX, y: e.screenY }; moved = false; wrap.setPointerCapture(e.pointerId); });
+  wrap.addEventListener('pointermove', (e) => {
+    if (!down) return;
+    const dx = e.screenX - down.x, dy = e.screenY - down.y;
+    if (!moved && Math.hypot(dx, dy) < 4) return;
+    if (!moved) wrap.classList.add('walk');
+    moved = true; aaa.send('char-drag', { dx, dy }); down = { x: e.screenX, y: e.screenY };
+  });
+  wrap.addEventListener('pointerup', () => {
+    if (!down) return;
+    if (moved) { aaa.send('char-drag-end'); wrap.classList.remove('walk'); } else aaa.send('char-click');
+    down = null;
+  });
+  wrap.addEventListener('contextmenu', (e) => { e.preventDefault(); aaa.send('char-menu'); });
+</script>
+</body></html>

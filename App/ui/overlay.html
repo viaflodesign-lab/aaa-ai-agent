@@ -1,0 +1,134 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>AAA zgjedhje</title>
+<style>
+  html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#000;cursor:crosshair;font:13.5px "Segoe UI",system-ui,sans-serif;user-select:none}
+  #shot{position:absolute;inset:0;width:100%;height:100%;display:block}
+  canvas{position:absolute;inset:0;width:100%;height:100%}
+  #bar{position:absolute;top:16px;left:50%;transform:translateX(-50%);display:flex;gap:6px;align-items:center;background:#141417;border:1px solid #2a2a31;border-radius:12px;padding:6px;color:#ECEAE6;box-shadow:0 8px 24px rgba(0,0,0,.5);cursor:default}
+  #bar button{all:unset;cursor:pointer;padding:6px 12px;border-radius:8px;color:#bbb}
+  #bar button.on{background:#E8774F;color:#1a0f0a;font-weight:700}
+  #bar span{color:#8d8b93;font-size:12px;padding:0 8px}
+  #ask{position:absolute;display:none;width:380px;background:#141417;border:1px solid #E8774F;border-radius:12px;padding:8px;box-shadow:0 10px 30px rgba(0,0,0,.6);cursor:default}
+  #ask textarea{width:100%;box-sizing:border-box;height:64px;resize:none;background:#1d1d22;border:1px solid #2a2a31;border-radius:8px;color:#ECEAE6;font:inherit;padding:8px 10px;outline:none}
+  #ask .r{display:flex;justify-content:space-between;align-items:center;margin-top:6px;color:#8d8b93;font-size:12px}
+  #ask button{all:unset;cursor:pointer;background:#E8774F;color:#1a0f0a;font-weight:700;padding:6px 14px;border-radius:8px}
+</style></head>
+<body>
+<img id="shot">
+<canvas id="cv"></canvas>
+<div id="bar">
+  <button id="mRect" class="on">▭ Katror (R)</button>
+  <button id="mFree">✎ E lirë (F)</button>
+  <span>Vizato zonën · Esc = anulo</span>
+</div>
+<div id="ask">
+  <textarea id="q" placeholder="Çfarë do të dish për këtë zonë?"></textarea>
+  <div class="r"><span>Enter = pyet · Shift+Enter = rresht i ri</span><button id="go">Pyet ➤</button></div>
+</div>
+<script>
+  const img = document.getElementById('shot'), cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+  const ask = document.getElementById('ask'), q = document.getElementById('q');
+  let mode = 'rect', drawing = false, pts = [], sel = null; // sel: {mode, pts, box}
+  const dpr = window.devicePixelRatio || 1;
+
+  function size() { cv.width = innerWidth * dpr; cv.height = innerHeight * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); draw(); }
+  window.addEventListener('resize', size);
+
+  function pathOf(s) {
+    ctx.beginPath();
+    if (s.mode === 'rect') { const b = s.box; ctx.rect(b.x, b.y, b.w, b.h); }
+    else { s.pts.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y))); ctx.closePath(); }
+  }
+  function boxOf(points) {
+    const xs = points.map((p) => p.x), ys = points.map((p) => p.y);
+    const x = Math.min(...xs), y = Math.min(...ys);
+    return { x, y, w: Math.max(...xs) - x, h: Math.max(...ys) - y };
+  }
+  function current() {
+    if (!pts.length) return sel;
+    return mode === 'rect' ? { mode, pts, box: boxOf([pts[0], pts[pts.length - 1]]) } : { mode, pts, box: boxOf(pts) };
+  }
+  function draw() {
+    ctx.clearRect(0, 0, innerWidth, innerHeight);
+    ctx.fillStyle = 'rgba(0,0,0,.45)';
+    ctx.fillRect(0, 0, innerWidth, innerHeight);
+    const s = current();
+    if (!s) return;
+    ctx.save(); ctx.globalCompositeOperation = 'destination-out'; pathOf(s); ctx.fill(); ctx.restore();
+    ctx.lineWidth = 2; ctx.strokeStyle = '#E8774F'; ctx.setLineDash(drawing ? [6, 4] : []);
+    pathOf(s); ctx.stroke();
+  }
+  function setMode(m) {
+    mode = m;
+    document.getElementById('mRect').classList.toggle('on', m === 'rect');
+    document.getElementById('mFree').classList.toggle('on', m === 'free');
+  }
+  document.getElementById('mRect').onclick = (e) => { e.stopPropagation(); setMode('rect'); };
+  document.getElementById('mFree').onclick = (e) => { e.stopPropagation(); setMode('free'); };
+
+  cv.addEventListener('pointerdown', (e) => {
+    if (e.button === 2) { aaa.send('overlay-cancel'); return; }
+    ask.style.display = 'none'; sel = null; drawing = true; pts = [{ x: e.clientX, y: e.clientY }]; cv.setPointerCapture(e.pointerId); draw();
+  });
+  cv.addEventListener('pointermove', (e) => {
+    if (!drawing) return;
+    if (mode === 'rect') pts[1] = { x: e.clientX, y: e.clientY };
+    else { const l = pts[pts.length - 1]; if (Math.hypot(e.clientX - l.x, e.clientY - l.y) > 3) pts.push({ x: e.clientX, y: e.clientY }); }
+    draw();
+  });
+  cv.addEventListener('pointerup', () => {
+    if (!drawing) return;
+    drawing = false;
+    const s = current(); pts = [];
+    if (!s || s.box.w < 8 || s.box.h < 8) { sel = null; draw(); return; }
+    sel = s; draw(); showAsk();
+  });
+  function showAsk() {
+    const b = sel.box, W = 380, H = 110;
+    let x = Math.min(Math.max(8, b.x), innerWidth - W - 8);
+    let y = b.y + b.h + 10;
+    if (y + H > innerHeight) y = b.y - H - 10;
+    if (y < 8) y = Math.min(innerHeight - H - 8, b.y + 10);
+    ask.style.left = x + 'px'; ask.style.top = y + 'px'; ask.style.display = 'block';
+    q.focus();
+  }
+
+  function submit() {
+    if (!sel) return;
+    const k = img.naturalWidth / innerWidth;
+    const b = sel.box;
+    // 1) zona e prere
+    const c1 = document.createElement('canvas');
+    c1.width = Math.max(1, Math.round(b.w * k)); c1.height = Math.max(1, Math.round(b.h * k));
+    const x1 = c1.getContext('2d');
+    x1.drawImage(img, b.x * k, b.y * k, b.w * k, b.h * k, 0, 0, c1.width, c1.height);
+    if (sel.mode === 'free') {
+      x1.globalCompositeOperation = 'destination-in';
+      x1.beginPath(); sel.pts.forEach((p, i) => { const X = (p.x - b.x) * k, Y = (p.y - b.y) * k; i ? x1.lineTo(X, Y) : x1.moveTo(X, Y); }); x1.closePath(); x1.fill();
+    }
+    // 2) ekrani i plote me zonen e shenuar me te kuqe
+    const c2 = document.createElement('canvas');
+    c2.width = img.naturalWidth; c2.height = img.naturalHeight;
+    const x2 = c2.getContext('2d');
+    x2.drawImage(img, 0, 0);
+    x2.lineWidth = Math.max(3, 3 * k); x2.strokeStyle = '#FF2D2D';
+    x2.beginPath();
+    if (sel.mode === 'rect') x2.rect(b.x * k, b.y * k, b.w * k, b.h * k);
+    else { sel.pts.forEach((p, i) => (i ? x2.lineTo(p.x * k, p.y * k) : x2.moveTo(p.x * k, p.y * k))); x2.closePath(); }
+    x2.stroke();
+    aaa.send('overlay-submit', { question: q.value.trim(), mode: sel.mode, crop: c1.toDataURL('image/png'), full: c2.toDataURL('image/jpeg', 0.85) });
+  }
+  document.getElementById('go').onclick = submit;
+  q.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); submit(); } e.stopPropagation(); });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') aaa.send('overlay-cancel');
+    else if (e.key === 'r' || e.key === 'R') setMode('rect');
+    else if (e.key === 'f' || e.key === 'F') setMode('free');
+  });
+  q.addEventListener('keydown', (e) => { if (e.key === 'Escape') aaa.send('overlay-cancel'); });
+
+  aaa.on('voice-text', (t) => { if (t) q.value = (q.value.trim() + ' ' + t).trim(); if (sel) q.focus(); });
+  aaa.on('shot', ({ url }) => { img.onload = size; img.src = url; });
+  size();
+</script>
+</body></html>

@@ -1,0 +1,52 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>AAA regjistrues</title></head>
+<body>
+<script>
+  // Dritare e fshehur: mbledh zerin e PC-se dhe/ose mikrofonin dhe ia dergon main-it ne copa.
+  let ctx, rec, streams = [], peak = 0, meter, queue = Promise.resolve();
+
+  const mics = async () => (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === 'audioinput' && d.deviceId !== 'default' && d.deviceId !== 'communications');
+  async function listMics() { return (await mics()).map((d) => d.label).filter(Boolean); }
+
+  async function openMic(name, voice) {
+    const base = { echoCancellation: false, noiseSuppression: !!voice, autoGainControl: !!voice };
+    let warn = null, dev = null;
+    if (name) { dev = (await mics()).find((d) => d.label === name); if (!dev) warn = `Mikrofoni "${name}" s'është i lidhur, përdora atë të Windows-it.`; }
+    const s = await navigator.mediaDevices.getUserMedia({ audio: dev ? { ...base, deviceId: { exact: dev.deviceId } } : base });
+    return { s, warn };
+  }
+
+  async function startRec(o) {
+    ctx = new AudioContext({ sampleRate: 48000 });
+    const out = ctx.createMediaStreamDestination();
+    let warn = null, mic = null;
+    if (o.system) {
+      const s = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 1 }, audio: true });
+      s.getVideoTracks().forEach((t) => t.stop());
+      streams.push(s); ctx.createMediaStreamSource(s).connect(out);
+    }
+    if (o.mic) {
+      try {
+        const m = await openMic(o.micName, o.voice);
+        warn = m.warn; mic = m.s.getAudioTracks()[0].label;
+        streams.push(m.s);
+        const src = ctx.createMediaStreamSource(m.s), an = ctx.createAnalyser(), buf = new Float32Array(2048);
+        src.connect(out); src.connect(an); an.fftSize = 2048;
+        meter = setInterval(() => { an.getFloatTimeDomainData(buf); for (const v of buf) if (Math.abs(v) > peak) peak = Math.abs(v); }, 40);
+      } catch (e) { if (o.voice) throw new Error('mikrofoni nuk u hap (' + e.name + ')'); warn = 'Mikrofoni nuk u hap (' + e.name + ').'; }
+    }
+    await ctx.resume();
+    rec = new MediaRecorder(out.stream, { mimeType: 'audio/webm;codecs=opus', audioBitsPerSecond: o.voice ? 96000 : 192000 });
+    rec.ondataavailable = (e) => { queue = queue.then(async () => { if (e.data.size) aaa.send('rec-chunk', new Uint8Array(await e.data.arrayBuffer())); }); };
+    rec.onstop = () => { queue.then(() => aaa.send('rec-end', { peak })); };
+    const started = new Promise((r) => { rec.onstart = () => r(Date.now()); });
+    rec.start(1000);
+    return { startedAt: await started, warn, mic };
+  }
+  function stopRec() {
+    clearInterval(meter);
+    if (rec && rec.state !== 'inactive') rec.stop(); else aaa.send('rec-end', { peak });
+    streams.forEach((s) => s.getTracks().forEach((t) => t.stop()));
+  }
+</script>
+</body></html>

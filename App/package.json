@@ -1,0 +1,13 @@
+{
+  "name": "aaa",
+  "productName": "AAA",
+  "version": "1.0.0",
+  "description": "AAA - Ai Assistend Agjent: karakter ne qoshe te ekranit, ndjek punen, ruan ne Obsidian, pergjigjet per zonen e zgjedhur.",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron ."
+  },
+  "devDependencies": {
+    "electron": "^45.6.1"
+  }
+}
